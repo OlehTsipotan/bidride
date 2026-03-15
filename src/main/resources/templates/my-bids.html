@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>My Bids — BidRide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+<nav th:replace="~{fragments/layout :: header}"></nav>
+
+<main class="max-w-5xl mx-auto px-4 py-8 flex-1">
+    <h1 class="text-2xl font-bold mb-6">My Bids</h1>
+
+    <div th:if="${lotBidInfo.isEmpty()}" class="text-center text-gray-500 py-16">
+        <p class="text-xl">You haven't placed any bids yet</p>
+        <a href="/" class="inline-block mt-4 bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-semibold rounded px-6 py-2">
+            Browse auctions
+        </a>
+    </div>
+
+    <div class="space-y-3">
+        <div th:each="info : ${lotBidInfo}"
+             class="bg-white rounded-lg shadow p-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-20 h-14 bg-gray-200 rounded overflow-hidden flex-shrink-0">
+                    <img th:if="${!info['lot'].images.isEmpty()}"
+                         th:src="@{/images(key=${info['lot'].images[0].filename})}"
+                         class="w-full h-full object-cover" alt=""/>
+                </div>
+                <div>
+                    <a th:href="@{/lots/{id}(id=${info['lot'].id})}" th:text="${info['lot'].title}"
+                       class="font-bold hover:text-yellow-600"></a>
+                    <div class="text-sm text-gray-500">
+                        <span th:text="${info['lot'].make}"></span> <span th:text="${info['lot'].model}"></span>,
+                        <span th:text="${info['lot'].year}"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="text-right">
+                <div class="text-sm text-gray-500">
+                    Your max: <span class="font-bold">$<span th:text="${#numbers.formatDecimal(info['myMaxBid'], 1, 0)}"></span></span>
+                </div>
+                <div class="text-sm">
+                    Current: <span class="font-bold text-green-600">$<span th:text="${#numbers.formatDecimal(info['lot'].currentPrice, 1, 0)}"></span></span>
+                </div>
+                <div class="mt-1">
+                    <!-- Status badge -->
+                    <span th:if="${info['lot'].status.name() == 'ACTIVE' and info['isWinning']}"
+                          class="bg-green-100 text-green-700 text-xs font-bold px-2 py-0.5 rounded-full">WINNING</span>
+                    <span th:if="${info['lot'].status.name() == 'ACTIVE' and !info['isWinning']}"
+                          class="bg-yellow-100 text-yellow-700 text-xs font-bold px-2 py-0.5 rounded-full">OUTBID</span>
+                    <span th:if="${info['lot'].status.name() == 'ENDED' and info['lot'].winner != null and info['lot'].winner.id == currentUser.id}"
+                          class="bg-green-100 text-green-700 text-xs font-bold px-2 py-0.5 rounded-full">WON</span>
+                    <span th:if="${info['lot'].status.name() == 'ENDED' and (info['lot'].winner == null or info['lot'].winner.id != currentUser.id)}"
+                          class="bg-red-100 text-red-700 text-xs font-bold px-2 py-0.5 rounded-full">LOST</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

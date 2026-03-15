@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Create Lot — BidRide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+<nav th:replace="~{fragments/layout :: header}"></nav>
+
+<main class="max-w-2xl mx-auto px-4 py-8 flex-1">
+    <h1 class="text-2xl font-bold mb-6">List Your Vehicle</h1>
+
+    <form action="/lots/new" method="post" enctype="multipart/form-data" class="bg-white rounded-lg shadow p-6 space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Title</label>
+            <input type="text" name="title" required placeholder="e.g. 2019 Toyota Supra GR"
+                   class="w-full border rounded px-3 py-2"/>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type</label>
+                <select name="vehicleType" class="w-full border rounded px-3 py-2" required>
+                    <option value="CAR">Car</option>
+                    <option value="MOTO">Motorcycle</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Make</label>
+                <input type="text" name="make" required placeholder="Toyota" class="w-full border rounded px-3 py-2"/>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Model</label>
+                <input type="text" name="model" required placeholder="Supra" class="w-full border rounded px-3 py-2"/>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Year</label>
+                <input type="number" name="year" required min="1900" max="2030"
+                       class="w-full border rounded px-3 py-2"/>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Mileage (km)</label>
+                <input type="number" name="mileage" placeholder="Optional" class="w-full border rounded px-3 py-2"/>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">VIN (optional)</label>
+            <input type="text" name="vin" placeholder="Optional" class="w-full border rounded px-3 py-2"/>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <textarea name="description" rows="5" required placeholder="Describe your vehicle..."
+                      class="w-full border rounded px-3 py-2"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Starting Price ($)</label>
+                <input type="number" name="startingPrice" required min="1" step="1"
+                       class="w-full border rounded px-3 py-2"/>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Auction Duration</label>
+                <select id="durationSelect" class="w-full border rounded px-3 py-2"
+                        onchange="document.getElementById('customDuration').style.display = this.value === 'custom' ? 'flex' : 'none'; if(this.value !== 'custom') document.getElementById('durationInput').value = this.value;">
+                    <option value="2m">2 minutes</option>
+                    <option value="5m">5 minutes</option>
+                    <option value="15m">15 minutes</option>
+                    <option value="1h">1 hour</option>
+                    <option value="1d">1 day</option>
+                    <option value="3d">3 days</option>
+                    <option value="5d" selected>5 days</option>
+                    <option value="7d">7 days</option>
+                    <option value="custom">Custom...</option>
+                </select>
+                <div id="customDuration" class="mt-2 gap-2 items-center" style="display:none;">
+                    <input type="number" id="customValue" min="1" value="10"
+                           class="w-20 border rounded px-3 py-2"
+                           oninput="document.getElementById('durationInput').value = this.value + document.getElementById('customUnit').value;"/>
+                    <select id="customUnit" class="border rounded px-3 py-2"
+                            onchange="document.getElementById('durationInput').value = document.getElementById('customValue').value + this.value;">
+                        <option value="s">seconds</option>
+                        <option value="m" selected>minutes</option>
+                        <option value="h">hours</option>
+                        <option value="d">days</option>
+                    </select>
+                </div>
+                <input type="hidden" name="duration" id="durationInput" value="5d"/>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Photos (up to 5)</label>
+            <input type="file" name="photos" accept="image/*" multiple
+                   class="w-full border rounded px-3 py-2"/>
+            <p class="text-xs text-gray-400 mt-1">Max 10MB per file</p>
+        </div>
+
+        <button type="submit"
+                class="w-full bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-3 rounded-lg text-lg">
+            Create Listing
+        </button>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

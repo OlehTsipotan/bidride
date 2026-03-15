@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- Header fragment -->
+<nav th:fragment="header" class="bg-gray-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+        <a href="/" class="text-2xl font-bold text-yellow-400">BidRide</a>
+        <div class="flex items-center gap-4">
+            <a href="/" class="hover:text-yellow-400">Browse</a>
+            <a href="/lots/history" class="hover:text-yellow-400">History</a>
+            <div th:if="${currentUser != null}" class="flex items-center gap-4">
+                <a href="/lots/new" class="hover:text-yellow-400">Sell</a>
+                <a href="/my/lots" class="hover:text-yellow-400">My Lots</a>
+                <a href="/my/bids" class="hover:text-yellow-400">My Bids</a>
+                <div class="flex items-center gap-2">
+                    <img th:if="${currentUser.avatarUrl != null}" th:src="${currentUser.avatarUrl}"
+                         class="w-8 h-8 rounded-full" alt="avatar" referrerpolicy="no-referrer"/>
+                    <span th:text="${currentUser.name}" class="text-sm"></span>
+                </div>
+                <a href="/logout" class="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-sm">Logout</a>
+            </div>
+            <div th:if="${currentUser == null}">
+                <a href="/oauth2/authorization/google"
+                   class="bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-semibold px-4 py-2 rounded">
+                    Sign in with Google
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Footer fragment -->
+<footer th:fragment="footer" class="bg-gray-900 text-gray-400 text-center py-6 mt-12">
+    <p>BidRide &copy; 2026 — Vehicle Auction Platform</p>
+</footer>
+
+</html>

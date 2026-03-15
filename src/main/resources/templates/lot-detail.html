@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${lot.title + ' — BidRide'}">Lot Detail</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+<nav th:replace="~{fragments/layout :: header}"></nav>
+
+<main class="max-w-5xl mx-auto px-4 py-8 flex-1">
+    <!-- Flash messages -->
+    <div th:if="${success}" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4"
+         th:text="${success}"></div>
+    <div th:if="${error}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4"
+         th:text="${error}"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left: Images -->
+        <div class="lg:col-span-2">
+            <!-- Main image -->
+            <div class="bg-white rounded-lg shadow overflow-hidden mb-4">
+                <div th:if="${!lot.images.isEmpty()}" class="aspect-video bg-gray-200">
+                    <img id="mainImage"
+                         th:src="@{/images(key=${lot.images[0].filename})}"
+                         class="w-full h-full object-contain" alt="lot photo"/>
+                </div>
+                <div th:if="${lot.images.isEmpty()}"
+                     class="aspect-video bg-gray-200 flex items-center justify-center text-gray-400 text-4xl">
+                    No Photos
+                </div>
+            </div>
+            <!-- Thumbnails -->
+            <div th:if="${lot.images.size() > 1}" class="flex gap-2 mb-4">
+                <img th:each="img : ${lot.images}"
+                     th:src="@{/images(key=${img.filename})}"
+                     class="w-20 h-16 object-cover rounded cursor-pointer border-2 border-transparent hover:border-yellow-400"
+                     onclick="document.getElementById('mainImage').src = this.src"
+                     alt="thumbnail"/>
+            </div>
+
+            <!-- Description -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h1 th:text="${lot.title}" class="text-2xl font-bold mb-2"></h1>
+                <div class="flex gap-4 text-sm text-gray-500 mb-4">
+                    <span th:text="${lot.vehicleType}"></span>
+                    <span>&bull;</span>
+                    <span th:text="${lot.make + ' ' + lot.model}"></span>
+                    <span>&bull;</span>
+                    <span th:text="${lot.year}"></span>
+                    <span th:if="${lot.mileage != null}">&bull;</span>
+                    <span th:if="${lot.mileage != null}" th:text="${#numbers.formatInteger(lot.mileage, 1, 'COMMA') + ' km'}"></span>
+                </div>
+                <div th:if="${lot.vin != null}" class="text-sm text-gray-500 mb-4">
+                    VIN: <span th:text="${lot.vin}"></span>
+                </div>
+                <p class="text-gray-700 whitespace-pre-line" th:text="${lot.description}"></p>
+                <div class="mt-4 text-sm text-gray-400">
+                    Listed by <span th:text="${lot.seller.name}" class="font-medium text-gray-600"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Bid panel -->
+        <div>
+            <div class="bg-white rounded-lg shadow p-6 sticky top-4">
+                <!-- Status badge -->
+                <div th:if="${lot.status.name() == 'ENDED'}" class="mb-4 space-y-3">
+                    <span th:if="${lot.winner != null}"
+                          class="bg-red-100 text-red-800 font-bold px-3 py-1 rounded-full text-sm">
+                        SOLD to <span th:text="${lot.winner.name}"></span>
+                    </span>
+                    <span th:if="${lot.winner == null}"
+                          class="bg-gray-100 text-gray-600 font-bold px-3 py-1 rounded-full text-sm">
+                        NO BIDS
+                    </span>
+
+                    <!-- Winner sees congratulation message -->
+                    <div th:if="${currentUser != null and lot.winner != null and lot.winner.id == currentUser.id}"
+                         class="bg-green-50 border border-green-300 rounded-lg p-4 mt-3">
+                        <p class="text-green-800 font-semibold">Congratulations, you won!</p>
+                        <p class="text-green-700 text-sm mt-1">The seller will contact you soon to arrange the deal.</p>
+                    </div>
+
+                    <!-- Seller sees winner contact info -->
+                    <div th:if="${currentUser != null and lot.winner != null and lot.seller.id == currentUser.id}"
+                         class="bg-blue-50 border border-blue-300 rounded-lg p-4 mt-3">
+                        <p class="text-blue-800 font-semibold">Winner contact</p>
+                        <p class="text-blue-700 text-sm mt-1">
+                            <span th:text="${lot.winner.name}"></span>
+                            — <a th:href="'mailto:' + ${lot.winner.email}" th:text="${lot.winner.email}"
+                                 class="underline hover:text-blue-900"></a>
+                        </p>
+                    </div>
+                </div>
+
+                <div id="currentPriceDisplay">
+                    <div class="text-sm text-gray-500">Current bid</div>
+                    <div class="text-3xl font-bold text-green-600" id="currentPrice">
+                        $<span th:text="${#numbers.formatDecimal(lot.currentPrice, 1, 0)}"></span>
+                    </div>
+                    <div class="text-sm text-gray-400" id="bidCount">
+                        <span th:text="${lot.bidCount}"></span> bids
+                    </div>
+                </div>
+
+                <!-- Countdown -->
+                <div class="mt-4 text-center">
+                    <div class="text-sm text-gray-500">Time remaining</div>
+                    <div id="countdown" class="text-xl font-mono font-bold text-gray-800"
+                         th:data-ends-at="${lot.endsAt}">
+                    </div>
+                </div>
+
+                <!-- Bid form -->
+                <div th:if="${currentUser != null and lot.status.name() == 'ACTIVE' and (lot.seller.id != currentUser.id)}"
+                     class="mt-6" id="bidForm">
+                    <!-- Fast bid buttons -->
+                    <div class="mb-3">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Quick bid</label>
+                        <div class="grid grid-cols-3 gap-2" id="fastBidButtons">
+                            <form th:action="@{/lots/{id}/bid(id=${lot.id})}" method="post">
+                                <input type="hidden" name="amount" th:value="${lot.currentPrice.add(1)}" class="fast-bid-amount"/>
+                                <button type="submit"
+                                        class="w-full bg-green-100 hover:bg-green-200 text-green-800 font-semibold py-2 rounded text-sm">
+                                    +$1
+                                </button>
+                            </form>
+                            <form th:action="@{/lots/{id}/bid(id=${lot.id})}" method="post">
+                                <input type="hidden" name="amount" th:value="${lot.currentPrice.add(10)}" class="fast-bid-amount"/>
+                                <button type="submit"
+                                        class="w-full bg-green-100 hover:bg-green-200 text-green-800 font-semibold py-2 rounded text-sm">
+                                    +$10
+                                </button>
+                            </form>
+                            <form th:action="@{/lots/{id}/bid(id=${lot.id})}" method="post">
+                                <input type="hidden" name="amount" th:value="${lot.currentPrice.add(100)}" class="fast-bid-amount"/>
+                                <button type="submit"
+                                        class="w-full bg-green-100 hover:bg-green-200 text-green-800 font-semibold py-2 rounded text-sm">
+                                    +$100
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="relative mb-3">
+                        <div class="absolute inset-x-0 top-1/2 border-t border-gray-200"></div>
+                        <div class="relative text-center"><span class="bg-white px-2 text-xs text-gray-400">or custom amount</span></div>
+                    </div>
+
+                    <form th:action="@{/lots/{id}/bid(id=${lot.id})}" method="post">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Your bid ($)</label>
+                        <input type="number" name="amount" id="customBidInput" step="1" min="1"
+                               th:placeholder="${lot.currentPrice.add(1)}"
+                               class="w-full border rounded px-3 py-2 mb-3" required/>
+                        <button type="submit"
+                                class="w-full bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-3 rounded-lg text-lg">
+                            Place Bid
+                        </button>
+                    </form>
+                </div>
+
+                <div th:if="${currentUser == null and lot.status.name() == 'ACTIVE'}" class="mt-6">
+                    <a href="/oauth2/authorization/google"
+                       class="block text-center bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-3 rounded-lg">
+                        Sign in to bid
+                    </a>
+                </div>
+            </div>
+
+            <!-- Bid history -->
+            <div class="bg-white rounded-lg shadow p-6 mt-4">
+                <h3 class="font-bold text-lg mb-3">Bid History</h3>
+                <div id="bidHistory">
+                    <div th:if="${bids.isEmpty()}" class="text-gray-400 text-sm" id="noBidsMsg">No bids yet</div>
+                    <div th:each="bid : ${bids}"
+                         class="flex justify-between items-center py-2 border-b last:border-0 bid-entry">
+                        <div>
+                            <span th:text="${bid.bidder.name}" class="font-medium"></span>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-bold text-green-600">$<span th:text="${#numbers.formatDecimal(bid.amount, 1, 0)}"></span></span>
+                            <div class="text-xs text-gray-400" th:text="${#temporals.format(bid.createdAt, 'MMM d, HH:mm')}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<!-- SockJS + STOMP for real-time -->
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script th:inline="javascript">
+    const lotId = [[${lot.id}]];
+    const lotEndsAt = new Date([[${lot.endsAt}]]).getTime();
+
+    // Countdown timer
+    function updateCountdown() {
+        const el = document.getElementById('countdown');
+        const diff = lotEndsAt - Date.now();
+        if (diff <= 0) {
+            el.textContent = 'ENDED';
+            el.classList.add('text-red-500');
+            const form = document.getElementById('bidForm');
+            if (form) form.style.display = 'none';
+            return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        if (d > 0) el.textContent = d + 'd ' + h + 'h ' + m + 'm ' + s + 's';
+        else if (h > 0) el.textContent = h + 'h ' + m + 'm ' + s + 's';
+        else el.textContent = m + 'm ' + s + 's';
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    // WebSocket connection
+    const socket = new SockJS('/ws');
+    const stompClient = Stomp.over(socket);
+    stompClient.debug = null; // silence logs
+
+    stompClient.connect({}, function () {
+        stompClient.subscribe('/topic/lots/' + lotId, function (message) {
+            const data = JSON.parse(message.body);
+
+            if (data.type === 'NEW_BID') {
+                // Update price
+                document.getElementById('currentPrice').innerHTML = '$' + Number(data.amount).toLocaleString();
+                document.getElementById('bidCount').textContent = data.bidCount + ' bids';
+
+                // Remove "no bids" message
+                const noBids = document.getElementById('noBidsMsg');
+                if (noBids) noBids.remove();
+
+                // Prepend to bid history
+                const history = document.getElementById('bidHistory');
+                const entry = document.createElement('div');
+                entry.className = 'flex justify-between items-center py-2 border-b bid-entry';
+                const ts = new Date(data.timestamp);
+                const timeStr = ts.toLocaleDateString('en', {month:'short', day:'numeric'}) + ', ' +
+                    ts.toLocaleTimeString('en', {hour:'2-digit', minute:'2-digit', hour12:false});
+                entry.innerHTML = '<div><span class="font-medium">' + data.bidderName + '</span></div>' +
+                    '<div class="text-right"><span class="font-bold text-green-600">$' +
+                    Number(data.amount).toLocaleString() + '</span>' +
+                    '<div class="text-xs text-gray-400">' + timeStr + '</div></div>';
+                history.insertBefore(entry, history.firstChild);
+
+                // Update bid input min and fast bid values
+                const input = document.getElementById('customBidInput');
+                if (input) input.placeholder = Number(data.amount) + 1;
+
+                const price = Number(data.amount);
+                const fastAmounts = document.querySelectorAll('.fast-bid-amount');
+                const increments = [1, 10, 100];
+                fastAmounts.forEach((el, i) => {
+                    if (increments[i]) el.value = price + increments[i];
+                });
+            }
+
+            if (data.type === 'AUCTION_ENDED') {
+                document.getElementById('countdown').textContent = 'ENDED';
+                document.getElementById('countdown').classList.add('text-red-500');
+                const form = document.getElementById('bidForm');
+                if (form) form.style.display = 'none';
+                location.reload();
+            }
+        });
+    });
+</script>
+</body>
+</html>

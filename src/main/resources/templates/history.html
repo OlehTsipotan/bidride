@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Auction History — BidRide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+<nav th:replace="~{fragments/layout :: header}"></nav>
+
+<main class="max-w-7xl mx-auto px-4 py-8 flex-1">
+    <h1 class="text-2xl font-bold mb-6">Auction History</h1>
+
+    <div th:if="${lots.totalElements == 0}" class="text-center text-gray-500 py-16">
+        <p class="text-xl">No ended auctions yet</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <a th:each="lot : ${lots.content}" th:href="@{/lots/{id}(id=${lot.id})}"
+           class="bg-white rounded-lg shadow hover:shadow-lg transition-shadow overflow-hidden block relative">
+            <div class="absolute top-2 right-2 z-10">
+                <span th:if="${lot.winner != null}"
+                      class="bg-red-600 text-white text-xs font-bold px-2 py-1 rounded">SOLD</span>
+                <span th:if="${lot.winner == null}"
+                      class="bg-gray-500 text-white text-xs font-bold px-2 py-1 rounded">NO BIDS</span>
+            </div>
+            <div class="h-48 bg-gray-200 flex items-center justify-center overflow-hidden">
+                <img th:if="${!lot.images.isEmpty()}"
+                     th:src="@{/images(key=${lot.images[0].filename})}"
+                     class="w-full h-full object-cover" alt="lot photo"/>
+                <span th:if="${lot.images.isEmpty()}" class="text-gray-400 text-4xl">No Photo</span>
+            </div>
+            <div class="p-4">
+                <h3 th:text="${lot.title}" class="font-bold text-lg truncate"></h3>
+                <p class="text-gray-500 text-sm">
+                    <span th:text="${lot.make}"></span> <span th:text="${lot.model}"></span>,
+                    <span th:text="${lot.year}"></span>
+                </p>
+                <div class="mt-2 flex justify-between items-center">
+                    <div>
+                        <span class="text-green-600 font-bold text-lg">$<span th:text="${#numbers.formatDecimal(lot.currentPrice, 1, 0)}"></span></span>
+                        <span class="text-gray-400 text-xs ml-1" th:text="${lot.bidCount + ' bids'}"></span>
+                    </div>
+                    <span th:if="${lot.winner != null}" class="text-xs text-gray-500">
+                        Won by <span th:text="${lot.winner.name}"></span>
+                    </span>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Pagination -->
+    <div th:if="${lots.totalPages > 1}" class="flex justify-center gap-2 mt-8">
+        <a th:each="i : ${#numbers.sequence(0, lots.totalPages - 1)}"
+           th:href="@{/lots/history(page=${i}, size=${lots.size})}"
+           th:text="${i + 1}"
+           th:classappend="${i == lots.number} ? 'bg-yellow-500 text-gray-900' : 'bg-white text-gray-700'"
+           class="px-3 py-1 rounded border hover:bg-yellow-100"></a>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

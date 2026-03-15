@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>BidRide — Vehicle Auctions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+<nav th:replace="~{fragments/layout :: header}"></nav>
+
+<main class="max-w-7xl mx-auto px-4 py-8 flex-1">
+    <!-- Search / Filters -->
+    <form method="get" action="/" class="bg-white rounded-lg shadow p-4 mb-8">
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+            <select name="vehicleType" class="border rounded px-3 py-2">
+                <option value="">All Types</option>
+                <option value="CAR" th:selected="${vehicleType != null and vehicleType.name() == 'CAR'}">Car</option>
+                <option value="MOTO" th:selected="${vehicleType != null and vehicleType.name() == 'MOTO'}">Motorcycle</option>
+            </select>
+            <input type="text" name="make" th:value="${make}" placeholder="Make (e.g. Toyota)"
+                   class="border rounded px-3 py-2"/>
+            <input type="number" name="yearMin" th:value="${yearMin}" placeholder="Year from"
+                   class="border rounded px-3 py-2"/>
+            <input type="number" name="yearMax" th:value="${yearMax}" placeholder="Year to"
+                   class="border rounded px-3 py-2"/>
+            <input type="number" name="priceMin" th:value="${priceMin}" placeholder="Price from"
+                   class="border rounded px-3 py-2" step="100"/>
+            <input type="number" name="priceMax" th:value="${priceMax}" placeholder="Price to"
+                   class="border rounded px-3 py-2" step="100"/>
+            <button type="submit"
+                    class="bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-semibold rounded px-4 py-2">
+                Search
+            </button>
+        </div>
+    </form>
+
+    <!-- Lot Grid -->
+    <div th:if="${lots.totalElements == 0}" class="text-center text-gray-500 py-16">
+        <p class="text-xl">No active auctions found</p>
+        <a th:if="${currentUser != null}" href="/lots/new"
+           class="inline-block mt-4 bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-semibold rounded px-6 py-2">
+            Create your first lot
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <a th:each="lot : ${lots.content}" th:href="@{/lots/{id}(id=${lot.id})}"
+           class="bg-white rounded-lg shadow hover:shadow-lg transition-shadow overflow-hidden block">
+            <div class="h-48 bg-gray-200 flex items-center justify-center overflow-hidden">
+                <img th:if="${!lot.images.isEmpty()}"
+                     th:src="@{/images(key=${lot.images[0].filename})}"
+                     class="w-full h-full object-cover" alt="lot photo"/>
+                <span th:if="${lot.images.isEmpty()}" class="text-gray-400 text-4xl">No Photo</span>
+            </div>
+            <div class="p-4">
+                <h3 th:text="${lot.title}" class="font-bold text-lg truncate"></h3>
+                <p class="text-gray-500 text-sm">
+                    <span th:text="${lot.make}"></span> <span th:text="${lot.model}"></span>,
+                    <span th:text="${lot.year}"></span>
+                </p>
+                <div class="mt-2 flex justify-between items-center">
+                    <div>
+                        <span class="text-green-600 font-bold text-lg">$<span th:text="${#numbers.formatDecimal(lot.currentPrice, 1, 0)}"></span></span>
+                        <span class="text-gray-400 text-xs ml-1" th:text="${lot.bidCount + ' bids'}"></span>
+                    </div>
+                    <span class="text-xs text-gray-500 countdown" th:data-ends-at="${lot.endsAt}"></span>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Pagination -->
+    <div th:if="${lots.totalPages > 1}" class="flex justify-center gap-2 mt-8">
+        <a th:each="i : ${#numbers.sequence(0, lots.totalPages - 1)}"
+           th:href="@{/(page=${i}, size=${lots.size}, vehicleType=${vehicleType}, make=${make}, yearMin=${yearMin}, yearMax=${yearMax}, priceMin=${priceMin}, priceMax=${priceMax})}"
+           th:text="${i + 1}"
+           th:classappend="${i == lots.number} ? 'bg-yellow-500 text-gray-900' : 'bg-white text-gray-700'"
+           class="px-3 py-1 rounded border hover:bg-yellow-100"></a>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+    function updateCountdowns() {
+        document.querySelectorAll('.countdown').forEach(el => {
+            const endsAt = new Date(el.dataset.endsAt).getTime();
+            const now = Date.now();
+            const diff = endsAt - now;
+            if (diff <= 0) {
+                el.textContent = 'ENDED';
+                el.classList.add('text-red-500', 'font-bold');
+                return;
+            }
+            const d = Math.floor(diff / 86400000);
+            const h = Math.floor((diff % 86400000) / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            if (d > 0) el.textContent = d + 'd ' + h + 'h';
+            else if (h > 0) el.textContent = h + 'h ' + m + 'm';
+            else el.textContent = m + 'm ' + s + 's';
+        });
+    }
+    updateCountdowns();
+    setInterval(updateCountdowns, 1000);
+</script>
+</body>
+</html>
